@@ -622,3 +622,11 @@ class TestMAPAccumulationPrecision(BaseTester):
         assert mean_ap.dtype == box_dtype
         self.assert_close(mean_ap, expected)
         self.assert_close(torch.tensor(per_class[1], device=device, dtype=box_dtype), expected)
+    @pytest.mark.parametrize("threshold", [0.6, 0.7, 0.8, 0.9])
+    def test_iou_equal_to_threshold_is_not_a_match_7252(self, device, dtype, threshold):
+        # The predicted box covers exactly this fraction of the target, so the IoU equals the threshold.
+        prediction = [[[0.0, 0.0, round(threshold * 100), 100.0]]]
+        target = [[[0.0, 0.0, 100.0, 100.0]]]
+        mean_ap, ap = self._map(device, dtype, prediction, [[1]], [[0.9]], target, [[1]], 2, threshold)
+        self.assert_close(mean_ap, torch.tensor(0.0, device=device, dtype=dtype))
+        self._assert_aps(ap, {1: 0.0}, device, dtype)
